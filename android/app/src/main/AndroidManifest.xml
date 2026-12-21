@@ -27,7 +27,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".FreefallSessionService"
+            android:name=".ApiAgentService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
         <service

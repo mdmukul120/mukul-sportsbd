@@ -107,8 +107,18 @@ fun FreefallTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun FreefallDashboard(
-    endpoint: String,
-    onEndpointChange: (String) -> Unit,
+    provider: String,
+    onProviderChange: (String) -> Unit,
+    model: String,
+    onModelChange: (String) -> Unit,
+    grokKeyDraft: String,
+    onGrokKeyDraftChange: (String) -> Unit,
+    geminiKeyDraft: String,
+    onGeminiKeyDraftChange: (String) -> Unit,
+    grokKeySaved: Boolean,
+    geminiKeySaved: Boolean,
+    onSaveApiKey: (String, String) -> Unit,
+    onDeleteApiKey: (String) -> Unit,
     status: String,
     running: Boolean,
     accessibilityEnabled: Boolean,
@@ -145,7 +155,14 @@ fun FreefallDashboard(
                 HeroCard(running = running, status = status, pulse = pulse, onStart = onStart, onStop = onStop)
             }
             item {
-                ConnectionCard(endpoint = endpoint, onEndpointChange = onEndpointChange, running = running)
+                ApiSettingsCard(
+                    provider = provider, onProviderChange = onProviderChange,
+                    model = model, onModelChange = onModelChange,
+                    grokKeyDraft = grokKeyDraft, onGrokKeyDraftChange = onGrokKeyDraftChange,
+                    geminiKeyDraft = geminiKeyDraft, onGeminiKeyDraftChange = onGeminiKeyDraftChange,
+                    grokKeySaved = grokKeySaved, geminiKeySaved = geminiKeySaved,
+                    onSaveApiKey = onSaveApiKey, onDeleteApiKey = onDeleteApiKey, running = running
+                )
             }
             item {
                 PermissionCard(
@@ -164,7 +181,7 @@ fun FreefallDashboard(
             item { PrivacyCard() }
             item {
                 Text(
-                    "FREEFALL ANDROID · EARLY ACCESS",
+                    "FREEFALL ANDROID · AI COMPANION",
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                     color = Muted.copy(alpha = 0.72f),
                     fontSize = 10.sp,
@@ -239,7 +256,7 @@ private fun HeroCard(running: Boolean, status: String, pulse: Float, onStart: ()
                 Text("আপনার ফোন।\nআপনার অনুমতি।", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold, lineHeight = 33.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (running) "Freefall সংযুক্ত। প্রতিটি কাজের আগে আপনি অনুমোদন দেবেন।" else "স্ক্রিন শেয়ার শুরু করুন—কোনো কাজ আপনার অনুমতি ছাড়া চলবে না।",
+                    if (running) "নির্বাচিত AI provider প্রস্তুত। প্রতিটি কাজের আগে আপনি অনুমোদন দেবেন।" else "স্ক্রিন শেয়ার শুরু করুন—কোনো কাজ আপনার অনুমতি ছাড়া চলবে না।",
                     color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp,
                     modifier = Modifier.fillMaxWidth(0.82f)
                 )
@@ -284,27 +301,81 @@ private fun SectionTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-private fun ConnectionCard(endpoint: String, onEndpointChange: (String) -> Unit, running: Boolean) {
+private fun ApiSettingsCard(
+    provider: String,
+    onProviderChange: (String) -> Unit,
+    model: String,
+    onModelChange: (String) -> Unit,
+    grokKeyDraft: String,
+    onGrokKeyDraftChange: (String) -> Unit,
+    geminiKeyDraft: String,
+    onGeminiKeyDraftChange: (String) -> Unit,
+    grokKeySaved: Boolean,
+    geminiKeySaved: Boolean,
+    onSaveApiKey: (String, String) -> Unit,
+    onDeleteApiKey: (String) -> Unit,
+    running: Boolean
+) {
+    val isGrok = provider == "grok"
+    val keyDraft = if (isGrok) grokKeyDraft else geminiKeyDraft
+    val keySaved = if (isGrok) grokKeySaved else geminiKeySaved
+    val providerName = if (isGrok) "Grok · xAI" else "Gemini · Google"
     Card(shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Line)) {
         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(Icons.Rounded.CloudDone, "Brain connection", "TLS-secured WebSocket")
-                Spacer(Modifier.weight(1f))
-                Icon(Icons.Rounded.Lock, null, tint = Color(0xFF159B78), modifier = Modifier.size(17.dp))
+            SectionTitle(Icons.Rounded.AutoAwesome, "AI provider ও API key", "Key এই ফোনেই encrypted থাকে")
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Button(
+                    onClick = { onProviderChange("grok") }, enabled = !running,
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isGrok) Blue else Color(0xFFF0F3F9),
+                        contentColor = if (isGrok) Color.White else Ink
+                    ), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
+                ) { Text("Grok · xAI", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                Button(
+                    onClick = { onProviderChange("gemini") }, enabled = !running,
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (!isGrok) Blue else Color(0xFFF0F3F9),
+                        contentColor = if (!isGrok) Color.White else Ink
+                    ), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
+                ) { Text("Gemini · Google", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
             }
             OutlinedTextField(
-                value = endpoint,
-                onValueChange = onEndpointChange,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !running,
-                singleLine = true,
-                shape = RoundedCornerShape(15.dp),
-                label = { Text("Secure brain URL") },
-                placeholder = { Text("wss://your-host/v1/session") },
-                leadingIcon = { Icon(Icons.Rounded.WifiTethering, null, tint = Blue, modifier = Modifier.size(18.dp)) },
-                supportingText = { Text("আপনার Freefall brain-এর WSS endpoint ব্যবহার করুন।", fontSize = 10.sp) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, capitalization = KeyboardCapitalization.None)
+                value = model, onValueChange = onModelChange,
+                modifier = Modifier.fillMaxWidth(), enabled = !running, singleLine = true,
+                shape = RoundedCornerShape(15.dp), label = { Text("Model ID") },
+                placeholder = { Text(if (isGrok) "grok-4" else "gemini-2.5-flash") },
+                supportingText = { Text("আপনার API account-এ চালু থাকা vision model-এর ID দিন।", fontSize = 10.sp) }
             )
+            OutlinedTextField(
+                value = keyDraft,
+                onValueChange = if (isGrok) onGrokKeyDraftChange else onGeminiKeyDraftChange,
+                modifier = Modifier.fillMaxWidth(), enabled = !running, singleLine = true,
+                shape = RoundedCornerShape(15.dp), label = { Text("$providerName API key") },
+                placeholder = { Text(if (keySaved) "নতুন key দিলে পুরোনোটি বদলাবে" else "API key এখানে paste করুন") },
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, capitalization = KeyboardCapitalization.None),
+                leadingIcon = { Icon(Icons.Rounded.Lock, null, tint = Blue, modifier = Modifier.size(18.dp)) },
+                supportingText = {
+                    Text(if (keySaved) "এই provider-এর key encrypted local storage-এ saved" else "কীটি শুধু নির্বাচিত provider-এর API-তে পাঠানো হবে", fontSize = 10.sp)
+                }
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = { onSaveApiKey(provider, keyDraft) },
+                    enabled = !running && keyDraft.isNotBlank(),
+                    shape = RoundedCornerShape(13.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                ) { Text(if (keySaved) "Key বদলান" else "Key সেভ করুন", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                if (keySaved) {
+                    TextButton(onClick = { onDeleteApiKey(provider) }, enabled = !running) {
+                        Text("মুছুন", color = Color(0xFFC44354), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF16A37E), modifier = Modifier.size(18.dp))
+                }
+            }
         }
     }
 }
@@ -329,7 +400,7 @@ private fun PermissionCard(
             HorizontalDivider(color = Line)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = disclosureAccepted, onCheckedChange = onDisclosureChange)
-                Text("এই session-এ স্ক্রিনটি আমার বাছাই করা Freefall brain-এ পাঠাতে সম্মত।", fontSize = 12.sp, color = Ink, lineHeight = 17.sp)
+                Text("Task দিলে স্ক্রিনের ছবি আমার নির্বাচিত Grok/Gemini provider-এ পাঠাতে সম্মত।", fontSize = 12.sp, color = Ink, lineHeight = 17.sp)
             }
         }
     }
@@ -375,7 +446,7 @@ private fun TaskComposer(
 ) {
     Card(shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Line)) {
         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionTitle(Icons.Rounded.AutoAwesome, "Freefall-কে বলুন", "আপনার অনুরোধ পাঠানোর আগে নিজে দেখে নিন")
+            SectionTitle(Icons.Rounded.AutoAwesome, "AI-কে বলুন", "অনুরোধ পাঠানোর আগে নিজে দেখে নিন")
             OutlinedTextField(
                 value = task,
                 onValueChange = onTaskChange,
@@ -411,7 +482,8 @@ private fun TaskComposer(
                     Icon(Icons.Rounded.NorthEast, null, modifier = Modifier.size(16.dp))
                 }
             }
-            Text("ভয়েস ইনপুট Android speech recognizer ব্যবহার করে; অনুমতি শুধু বোতাম চাপলে চাওয়া হবে।", color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+            Text("অন্য app চালাতে notification shade-এর Ask AI reply ব্যবহার করুন—তাহলে ওই app-এর screen-টাই দেখা হবে।", color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+            Text("মাইক্রোফোন permission শুধু Voice চাপলে চাওয়া হয়। Speech service audio process করতে পারে; শুধু text AI-তে পাঠানো হয়।", color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
         }
     }
 }
@@ -424,7 +496,7 @@ private fun PrivacyCard() {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text("Private by design", color = Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("স্ক্রিন local-এ সংরক্ষণ হয় না। Password field mask না হলে frame পাঠানো বন্ধ থাকে। Notification থেকে যেকোনো সময় Stop করুন।", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("Screen frame disk-এ রাখা হয় না; শুধু task request-এ নির্বাচিত API-তে যায়। Password field mask না হলে পাঠানো হয় না। API key Android Keystore দিয়ে encrypted থাকে।", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
             }
         }
     }

@@ -3,6 +3,7 @@ package ai.freefall.android
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.Intent
+import android.util.Base64
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -44,7 +45,7 @@ class FreefallAccessibilityService : AccessibilityService() {
 
     private fun stopActiveSession() {
         runCatching {
-            startService(Intent(this, FreefallSessionService::class.java).setAction(FreefallSessionService.ACTION_STOP))
+            startService(Intent(this, ApiAgentService::class.java).setAction(ApiAgentService.ACTION_STOP))
         }
     }
 
@@ -86,7 +87,7 @@ class FreefallAccessibilityService : AccessibilityService() {
     }
 
     fun performApprovedCommand(line: String, scaleX: Float = 1f, scaleY: Float = 1f): ActionResult {
-        if (!FreefallSessionService.isSessionActive(this)) return ActionResult(false, error = "session_stopped")
+        if (!ApiAgentService.isSessionActive(this)) return ActionResult(false, error = "session_stopped")
         val normalized = line.trim()
         val click = Regex("^click\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)$", RegexOption.IGNORE_CASE).matchEntire(normalized)
         if (click != null) {
@@ -98,8 +99,13 @@ class FreefallAccessibilityService : AccessibilityService() {
             return if (tap(x, y)) ActionResult(true, via = "hid-events") else ActionResult(false, error = "gesture_rejected")
         }
 
-        if (normalized.startsWith("type ", ignoreCase = true)) {
-            val value = normalized.substringAfter(' ').trim().removeSurrounding("\"", "\"")
+        if (normalized.startsWith("type64 ", ignoreCase = true) || normalized.startsWith("type ", ignoreCase = true)) {
+            val value = if (normalized.startsWith("type64 ", ignoreCase = true)) {
+                runCatching { Base64.decode(normalized.substringAfter(' ').trim(), Base64.NO_WRAP).toString(Charsets.UTF_8) }
+                    .getOrElse { return ActionResult(false, error = "bad_text_encoding") }
+            } else {
+                normalized.substringAfter(' ').trim().removeSurrounding("\"", "\"")
+            }
             if (value.isEmpty()) return ActionResult(false, error = "empty_text")
             val target = findFocusedEditable(rootInActiveWindow) ?: return ActionResult(false, error = "no_focused_editable")
             if (target.isPassword) return ActionResult(false, error = "password_fields_blocked")
