@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
-import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -109,18 +108,12 @@ class FreefallAccessibilityService : AccessibilityService() {
             return if (ok) ActionResult(true, via = "ax-insert") else ActionResult(false, error = "text_insert_refused")
         }
 
-        val press = Regex("^press\\s+(back|home|enter|return|escape)$", RegexOption.IGNORE_CASE).matchEntire(normalized)
+        val press = Regex("^press\\s+(back|home|escape)$", RegexOption.IGNORE_CASE).matchEntire(normalized)
         if (press != null) {
             return when (press.groupValues[1].lowercase()) {
                 "back", "escape" -> if (performGlobalAction(GLOBAL_ACTION_BACK)) ActionResult(true, via = "ax-press") else ActionResult(false, error = "back_refused")
                 "home" -> if (performGlobalAction(GLOBAL_ACTION_HOME)) ActionResult(true, via = "ax-press") else ActionResult(false, error = "home_refused")
-                else -> {
-                    if (Build.VERSION.SDK_INT < 30) return ActionResult(false, error = "enter_not_supported_on_android_version")
-                    val target = findFocusedEditable(rootInActiveWindow) ?: return ActionResult(false, error = "no_focused_editable")
-                    if (target.isPassword) return ActionResult(false, error = "password_fields_blocked")
-                    if (target.performAction(AccessibilityNodeInfo.ACTION_IME_ENTER)) ActionResult(true, via = "ax-press")
-                    else ActionResult(false, error = "enter_refused")
-                }
+                else -> ActionResult(false, error = "unsupported_android_command")
             }
         }
 
