@@ -59,7 +59,8 @@ jobs:
           gradle --no-daemon :app:assembleRelease 2>&1 | tee build-output.log
           result=${PIPESTATUS[0]}
           if [[ $result -ne 0 ]]; then
-            detail=$(tail -n 16 build-output.log | tr '\n' ' ' | cut -c1-4000)
+            detail=$(grep -E '(^e: |error:|Unresolved reference|Overload resolution ambiguity|Cannot access)' build-output.log | tail -n 20 | paste -sd ' ' - | cut -c1-4000)
+            if [[ -z "$detail" ]]; then detail=$(tail -n 16 build-output.log | paste -sd ' ' - | cut -c1-4000); fi
             echo "::error title=Android release build failed::$detail"
             tail -n 80 build-output.log >> "$GITHUB_STEP_SUMMARY"
             exit "$result"
@@ -74,7 +75,8 @@ jobs:
           gradle --no-daemon :app:assembleDebug 2>&1 | tee build-output.log
           result=${PIPESTATUS[0]}
           if [[ $result -ne 0 ]]; then
-            detail=$(tail -n 16 build-output.log | tr '\n' ' ' | cut -c1-4000)
+            detail=$(grep -E '(^e: |error:|Unresolved reference|Overload resolution ambiguity|Cannot access)' build-output.log | tail -n 20 | paste -sd ' ' - | cut -c1-4000)
+            if [[ -z "$detail" ]]; then detail=$(tail -n 16 build-output.log | paste -sd ' ' - | cut -c1-4000); fi
             echo "::error title=Android debug build failed::$detail"
             tail -n 80 build-output.log >> "$GITHUB_STEP_SUMMARY"
             exit "$result"
