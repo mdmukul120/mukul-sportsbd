@@ -15,7 +15,7 @@
         android:allowBackup="false"
         android:icon="@drawable/ic_freefall_launcher"
         android:roundIcon="@drawable/ic_freefall_launcher"
-        android:label="Freefall Android"
+        android:label="@string/app_name"
         android:theme="@style/Theme.Freefall"
         android:usesCleartextTraffic="false">
         <activity

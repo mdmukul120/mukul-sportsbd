@@ -4,5 +4,5 @@
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
-    android:description="Reads the visible app's control tree only to mask password fields and perform actions you approve. Screen sharing and control start only after you turn them on in Freefall Android."
+    android:description="@string/accessibility_service_description"
     android:notificationTimeout="100" />

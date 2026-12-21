@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Freefall Android</string>
+    <string name="accessibility_service_description">Reads the visible app control tree only to mask password fields and perform actions you approve. Screen sharing and control start only after you turn them on in Freefall Android.</string>
+</resources>
