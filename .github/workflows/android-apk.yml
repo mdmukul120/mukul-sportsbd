@@ -23,10 +23,10 @@ jobs:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -53,12 +53,41 @@ jobs:
       - name: Build release APK for version tag
         if: startsWith(github.ref, 'refs/tags/v')
         working-directory: android
-        run: gradle --no-daemon :app:assembleRelease
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon :app:assembleRelease 2>&1 | tee build-output.log
+          result=${PIPESTATUS[0]}
+          if [[ $result -ne 0 ]]; then
+            detail=$(tail -n 16 build-output.log | tr '\n' ' ' | cut -c1-4000)
+            echo "::error title=Android release build failed::$detail"
+            tail -n 80 build-output.log >> "$GITHUB_STEP_SUMMARY"
+            exit "$result"
+          fi
 
       - name: Build debug APK for branch pushes and pull requests
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon :app:assembleDebug 2>&1 | tee build-output.log
+          result=${PIPESTATUS[0]}
+          if [[ $result -ne 0 ]]; then
+            detail=$(tail -n 16 build-output.log | tr '\n' ' ' | cut -c1-4000)
+            echo "::error title=Android debug build failed::$detail"
+            tail -n 80 build-output.log >> "$GITHUB_STEP_SUMMARY"
+            exit "$result"
+          fi
+
+      - name: Upload build log for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log-${{ github.run_number }}
+          path: android/build-output.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload debug APK artifact
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
